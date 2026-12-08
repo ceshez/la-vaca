@@ -131,6 +131,16 @@ pub struct VacaCreada {
     pub fecha_limite: u64,
 }
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Aporte {
+    #[topic]
+    pub id: u32,
+    #[topic]
+    pub aportante: Address,
+    pub monto: i128,
+}
+
 #[contract]
 pub struct VacaContract;
 
@@ -270,6 +280,57 @@ impl VacaContract {
         }
         .publish(&env);
         id
+    }
+
+    /// Aporta `monto` USDC a la vaca `id`.
+    ///
+    /// Antes, `aportante` debe haber hecho `approve` sobre el contrato USDC
+    /// a favor de este contrato. Aquí el contrato cobra con `transfer_from`.
+    /// Se exige la firma del aportante: nadie puede usar el `approve` de otra
+    /// persona para meter su plata en una vaca que no eligió.
+    pub fn aportar(env: Env, id: u32, aportante: Address, monto: i128) {
+        aportante.require_auth();
+        if monto <= 0 {
+            panic_with_error!(&env, Error::MontoInvalido);
+        }
+        let mut vaca = leer_vaca(&env, id);
+        if vaca.estado != Estado::Abierta {
+            panic_with_error!(&env, Error::NoEstaAbierta);
+        }
+        if env.ledger().timestamp() >= vaca.fecha_limite {
+            panic_with_error!(&env, Error::FueraDePlazo);
+        }
+
+        // Efectos primero...
+        let key = DataKey::Aporte(id, aportante.clone());
+        let previo: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+        if previo == 0 {
+            let mut lista = Self::aportantes(env.clone(), id);
+            if lista.len() >= MAX_APORTANTES {
+                panic_with_error!(&env, Error::DemasiadosAportantes);
+            }
+            lista.push_back(aportante.clone());
+            guardar(&env, &DataKey::Aportantes(id), &lista);
+        }
+        guardar(&env, &key, &(previo + monto));
+        vaca.recaudado += monto;
+        guardar(&env, &DataKey::Vaca(id), &vaca);
+        env.storage()
+            .instance()
+            .set(&DataKey::Custodia, &(custodia(&env) + monto));
+        extender_instancia(&env);
+
+        // ...interacciones después: cobrar con transfer_from y acuñar recibo.
+        let yo = env.current_contract_address();
+        usdc(&env).transfer_from(&yo, &aportante, &yo, &monto);
+        recibo(&env).mint(&aportante, &monto);
+
+        Aporte {
+            id,
+            aportante,
+            monto,
+        }
+        .publish(&env);
     }
 
     // -----------------------------------------------------------------------
