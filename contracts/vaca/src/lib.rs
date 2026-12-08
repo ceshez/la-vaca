@@ -101,19 +101,21 @@ pub struct Vaca {
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
+/// Los códigos arrancan en 101 para no confundirse con los errores del
+/// contrato USDC (que usa del 1 al 13).
 pub enum Error {
-    MetaInvalida = 1,
-    FechaInvalida = 2,
-    BeneficiariosInvalidos = 3,
-    TituloInvalido = 4,
-    NoExiste = 5,
-    NoEstaAbierta = 6,
-    FueraDePlazo = 7,
-    MontoInvalido = 8,
-    MetaNoAlcanzada = 9,
-    SinAporte = 10,
-    NoReembolsable = 11,
-    DemasiadosAportantes = 12,
+    MetaInvalida = 101,
+    FechaInvalida = 102,
+    BeneficiariosInvalidos = 103,
+    TituloInvalido = 104,
+    NoExiste = 105,
+    NoEstaAbierta = 106,
+    FueraDePlazo = 107,
+    MontoInvalido = 108,
+    MetaNoAlcanzada = 109,
+    SinAporte = 110,
+    NoReembolsable = 111,
+    DemasiadosAportantes = 112,
 }
 
 // ---------------------------------------------------------------------------
