@@ -220,7 +220,7 @@ export default function Crear() {
               <li>Si no se llega a la meta o cancelás, cada quien recupera lo suyo.</li>
               <li>Si no liberás en 7 días tras la fecha límite, se abren los reembolsos.</li>
             </ul>
-            <span className="etiqueta apagado">
+            <span className="apagado" style={{ fontSize: 13, lineHeight: 1.5 }}>
               ¿Necesitás una cuenta de prueba para el beneficiario? Creá una en el{" "}
               <a href="https://lab.stellar.org/account/create?$=network$id=testnet" target="_blank" rel="noreferrer">
                 Stellar Lab

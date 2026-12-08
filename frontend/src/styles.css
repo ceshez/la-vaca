@@ -760,8 +760,7 @@ input.mono {
 .marca-nombre,
 .nav a,
 .boton,
-.pastilla,
-.etiqueta {
+.pastilla {
   white-space: nowrap;
 }
 

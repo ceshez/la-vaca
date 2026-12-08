@@ -61,7 +61,11 @@ export default function Campamento() {
                   </button>
                 )}
               </Accion>
-              {w.redIncorrecta && <div className="aviso error">Freighter no está en Testnet.</div>}
+              {w.redIncorrecta && (
+                <div className="aviso error" style={{ marginTop: 12 }}>
+                  Freighter no está en Testnet.
+                </div>
+              )}
             </Etapa>
 
             <Etapa n={2} hecho={existe} titulo="Fondeá la cuenta con XLM (Friendbot)">
@@ -174,14 +178,14 @@ function Etapa({ n, hecho, titulo, children }: { n: number; hecho: boolean; titu
         </span>
         <strong style={{ fontSize: 17 }}>{titulo}</strong>
       </div>
-      <div style={{ fontSize: 14, lineHeight: 1.55, display: "grid", gap: 12 }}>{children}</div>
+      <div style={{ fontSize: 14, lineHeight: 1.55 }}>{children}</div>
     </div>
   );
 }
 
 function Accion({ children }: { children: ReactNode }) {
   return (
-    <div className="fila izq" style={{ flexWrap: "wrap", gap: 10, wordBreak: "break-all" }}>
+    <div className="fila izq" style={{ flexWrap: "wrap", gap: 10, wordBreak: "break-all", marginTop: 12 }}>
       {children}
     </div>
   );
