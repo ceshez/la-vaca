@@ -5,6 +5,8 @@ import { CONTRATOS, expert } from "../lib/config";
 import { corta, fechaHora, usdc } from "../lib/formato";
 import { leer, saldoUsdc } from "../lib/stellar";
 import { custodia, listarVacas, movimientos, type TipoMovimiento } from "../lib/vaca";
+import { Cresta } from "../vaquita/Paisaje";
+import { Vaquita } from "../vaquita/Vaquita";
 
 const NOMBRE: Record<TipoMovimiento, { texto: string; color: string; signo: string }> = {
   vaca_creada: { texto: "Vaca creada", color: "var(--apagado)", signo: "meta" },
@@ -63,6 +65,8 @@ export default function Transparencia() {
             Expert. No hace falta confiar en nosotros: comparalo vos.
           </p>
         </div>
+        <div className="heroe-mascota"><Vaquita tamano={120} modo="feliz" /></div>
+        <Cresta />
       </section>
 
       <Seccion>

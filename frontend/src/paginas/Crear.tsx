@@ -6,6 +6,8 @@ import { aUnidades } from "../lib/formato";
 import { estadoCuenta } from "../lib/stellar";
 import { crearVaca } from "../lib/vaca";
 import { useWallet } from "../lib/wallet";
+import { Cresta } from "../vaquita/Paisaje";
+import { Vaquita } from "../vaquita/Vaquita";
 
 interface Fila {
   cuenta: string;
@@ -114,6 +116,8 @@ export default function Crear() {
             reglas quedan grabadas en el contrato y <strong>no se pueden cambiar después</strong>.
           </p>
         </div>
+        <div className="heroe-mascota"><Vaquita tamano={120} /></div>
+        <Cresta />
       </section>
 
       <Seccion>

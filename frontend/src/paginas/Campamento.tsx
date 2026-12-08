@@ -6,6 +6,8 @@ import { CONTRATOS, RED, USDC } from "../lib/config";
 import { usdc } from "../lib/formato";
 import { agregarTrustline, fondearConFriendbot } from "../lib/stellar";
 import { useWallet } from "../lib/wallet";
+import { Cresta } from "../vaquita/Paisaje";
+import { Vaquita } from "../vaquita/Vaquita";
 
 export default function Campamento() {
   const w = useWallet();
@@ -44,6 +46,8 @@ export default function Campamento() {
             comisiones y USDC de prueba para aportar. Son 2 minutos.
           </p>
         </div>
+        <div className="heroe-mascota"><Vaquita tamano={120} modo="camina" /></div>
+        <Cresta />
       </section>
 
       <Seccion>

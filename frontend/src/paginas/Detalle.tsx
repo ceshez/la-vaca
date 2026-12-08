@@ -5,6 +5,7 @@ import {
   AvisosWallet,
   Cargando,
   Direccion,
+  modoVaca,
   PastillaFase,
   Seccion,
   useCarga,
@@ -27,6 +28,8 @@ import {
 import { useAvisos } from "../lib/avisos";
 import { useWallet } from "../lib/wallet";
 import { CuentaRegresiva } from "../vaquita/CuentaRegresiva";
+import { Cresta } from "../vaquita/Paisaje";
+import { Vaquita } from "../vaquita/Vaquita";
 
 export default function Detalle() {
   const id = Number(useParams().id);
@@ -108,6 +111,8 @@ export default function Detalle() {
             </div>
           )}
         </div>
+        <div className="heroe-mascota"><Vaquita tamano={130} modo={modoVaca(f)} /></div>
+        <Cresta />
       </section>
 
       <Seccion>
