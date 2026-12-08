@@ -93,7 +93,7 @@ export default function Inicio() {
           </>
         )}
 
-        <div className="cuadricula tarjetas" style={{ marginTop: 56 }}>
+        <div className="cuadricula reglas" style={{ marginTop: 56 }}>
           <Regla n="01" titulo="Approve + cobro">
             Autorizás al contrato con <code>approve</code> y él cobra con <code>transfer_from</code>.
             Nadie puede usar tu autorización sin tu firma.

@@ -1430,3 +1430,7 @@ input.mono {
   font-weight: 400;
   font-size: 28px;
 }
+
+.cuadricula.reglas {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
