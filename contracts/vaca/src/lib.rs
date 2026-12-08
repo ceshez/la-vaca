@@ -1,1 +1,330 @@
 #![no_std]
+//! # La Vaca — crowdfunding "todo o nada" entre amigos
+//!
+//! Un grupo junta USDC para algo concreto (un viaje, un regalo, la cuota del
+//! equipo). Cada vaca tiene una **meta**, una **fecha límite** y una lista de
+//! **beneficiarios** con su porcentaje, fijados al crearla.
+//!
+//! Reglas del dinero:
+//!
+//! 1. **Aportar**: el aportante hace `approve` al contrato y el contrato
+//!    cobra con `transfer_from`. Recibe tokens VACA 1:1 como recibo.
+//! 2. **Custodia**: la plata queda en el contrato, no en la cuenta de nadie.
+//! 3. **Liberar**: solo el organizador, solo si se llegó a la meta, y el
+//!    dinero va **únicamente** a los beneficiarios según sus porcentajes.
+//!    El organizador no puede ser beneficiario.
+//! 4. **Devolver**: si vence la fecha sin llegar a la meta, si el
+//!    organizador cancela, o si el organizador no libera dentro de los 7 días
+//!    siguientes a la fecha límite, cada quien recupera exactamente lo suyo.
+
+use soroban_sdk::{
+    contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
+    Address, BytesN, Env, String, Vec,
+};
+
+mod recibo {
+    // Cliente del token VACA para que este contrato pueda acuñar y quemar.
+    use soroban_sdk::{contractclient, Address, Env};
+
+    #[allow(dead_code)]
+    #[contractclient(name = "ReciboClient")]
+    pub trait Recibo {
+        fn mint(env: Env, to: Address, amount: i128);
+        fn clawback(env: Env, from: Address, amount: i128);
+        fn balance(env: Env, id: Address) -> i128;
+    }
+}
+use recibo::ReciboClient;
+
+const DIA_EN_LEDGERS: u32 = 17_280;
+const TTL_UMBRAL: u32 = 30 * DIA_EN_LEDGERS;
+const TTL_EXTENDER: u32 = 120 * DIA_EN_LEDGERS;
+
+/// 100% expresado en puntos básicos.
+pub const BPS_TOTAL: u32 = 10_000;
+/// Máximo de beneficiarios por vaca.
+pub const MAX_BENEFICIARIOS: u32 = 5;
+/// Máximo de aportantes distintos por vaca (acota el almacenamiento).
+pub const MAX_APORTANTES: u32 = 100;
+/// Tiempo que tiene el organizador para liberar después de la fecha límite.
+/// Si no lo hace, se abren los reembolsos para que la plata no quede atrapada.
+pub const PLAZO_LIBERACION: u64 = 7 * 24 * 60 * 60;
+/// Duración máxima de una vaca: 1 año.
+pub const DURACION_MAXIMA: u64 = 365 * 24 * 60 * 60;
+
+#[contracttype]
+#[derive(Clone)]
+enum DataKey {
+    Usdc,
+    Recibo,
+    Siguiente,
+    Custodia,
+    Vaca(u32),
+    Aporte(u32, Address),
+    Aportantes(u32),
+}
+
+#[contracttype]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(u32)]
+pub enum Estado {
+    Abierta = 0,
+    Liberada = 1,
+    Cancelada = 2,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Beneficiario {
+    pub cuenta: Address,
+    /// Porcentaje en puntos básicos (7000 = 70%).
+    pub bps: u32,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Vaca {
+    pub id: u32,
+    pub organizador: Address,
+    pub titulo: String,
+    pub meta: i128,
+    pub fecha_limite: u64,
+    pub beneficiarios: Vec<Beneficiario>,
+    /// Total aportado históricamente (no baja con los reembolsos).
+    pub recaudado: i128,
+    /// Total devuelto a aportantes.
+    pub devuelto: i128,
+    pub estado: Estado,
+    pub creada: u64,
+}
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Error {
+    MetaInvalida = 1,
+    FechaInvalida = 2,
+    BeneficiariosInvalidos = 3,
+    TituloInvalido = 4,
+    NoExiste = 5,
+    NoEstaAbierta = 6,
+    FueraDePlazo = 7,
+    MontoInvalido = 8,
+    MetaNoAlcanzada = 9,
+    SinAporte = 10,
+    NoReembolsable = 11,
+    DemasiadosAportantes = 12,
+}
+
+// ---------------------------------------------------------------------------
+// Eventos: la página de transparencia los lee para armar la bitácora.
+// ---------------------------------------------------------------------------
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct VacaCreada {
+    #[topic]
+    pub id: u32,
+    #[topic]
+    pub organizador: Address,
+    pub meta: i128,
+    pub fecha_limite: u64,
+}
+
+#[contract]
+pub struct VacaContract;
+
+// ---------------------------------------------------------------------------
+// Utilidades de almacenamiento
+// ---------------------------------------------------------------------------
+
+fn extender_instancia(env: &Env) {
+    env.storage()
+        .instance()
+        .extend_ttl(TTL_UMBRAL, TTL_EXTENDER);
+}
+
+fn guardar<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: &DataKey, v: &V) {
+    env.storage().persistent().set(key, v);
+    env.storage()
+        .persistent()
+        .extend_ttl(key, TTL_UMBRAL, TTL_EXTENDER);
+}
+
+fn leer_vaca(env: &Env, id: u32) -> Vaca {
+    let key = DataKey::Vaca(id);
+    match env.storage().persistent().get::<_, Vaca>(&key) {
+        Some(v) => {
+            env.storage()
+                .persistent()
+                .extend_ttl(&key, TTL_UMBRAL, TTL_EXTENDER);
+            v
+        }
+        None => panic_with_error!(env, Error::NoExiste),
+    }
+}
+
+fn usdc(env: &Env) -> token::Client<'_> {
+    let id: Address = env.storage().instance().get(&DataKey::Usdc).unwrap();
+    token::Client::new(env, &id)
+}
+
+fn recibo(env: &Env) -> ReciboClient<'_> {
+    let id: Address = env.storage().instance().get(&DataKey::Recibo).unwrap();
+    ReciboClient::new(env, &id)
+}
+
+fn custodia(env: &Env) -> i128 {
+    env.storage().instance().get(&DataKey::Custodia).unwrap_or(0)
+}
+
+fn validar_beneficiarios(env: &Env, organizador: &Address, lista: &Vec<Beneficiario>) {
+    let n = lista.len();
+    if n == 0 || n > MAX_BENEFICIARIOS {
+        panic_with_error!(env, Error::BeneficiariosInvalidos);
+    }
+    let yo = env.current_contract_address();
+    let mut suma: u32 = 0;
+    for i in 0..n {
+        let b = lista.get_unchecked(i);
+        if b.bps == 0 || b.bps > BPS_TOTAL || &b.cuenta == organizador || b.cuenta == yo {
+            panic_with_error!(env, Error::BeneficiariosInvalidos);
+        }
+        for j in (i + 1)..n {
+            if lista.get_unchecked(j).cuenta == b.cuenta {
+                panic_with_error!(env, Error::BeneficiariosInvalidos);
+            }
+        }
+        suma += b.bps;
+    }
+    if suma != BPS_TOTAL {
+        panic_with_error!(env, Error::BeneficiariosInvalidos);
+    }
+}
+
+#[contractimpl]
+impl VacaContract {
+    /// Recibe el USDC que va a custodiar y el hash del wasm del token VACA.
+    /// El propio contrato despliega el token y queda como su único admin:
+    /// así se garantiza que **solo este contrato** puede acuñar recibos.
+    pub fn __constructor(env: Env, usdc: Address, recibo_wasm: BytesN<32>) {
+        let yo = env.current_contract_address();
+        let recibo = env
+            .deployer()
+            .with_current_contract(BytesN::from_array(&env, &[0u8; 32]))
+            .deploy_v2(recibo_wasm, (yo,));
+        env.storage().instance().set(&DataKey::Usdc, &usdc);
+        env.storage().instance().set(&DataKey::Recibo, &recibo);
+        env.storage().instance().set(&DataKey::Siguiente, &0u32);
+        env.storage().instance().set(&DataKey::Custodia, &0i128);
+        extender_instancia(&env);
+    }
+
+    /// Crea una vaca nueva. Las reglas (meta, fecha, beneficiarios) quedan
+    /// fijas para siempre: no existe ninguna función para cambiarlas.
+    pub fn crear(
+        env: Env,
+        organizador: Address,
+        titulo: String,
+        meta: i128,
+        fecha_limite: u64,
+        beneficiarios: Vec<Beneficiario>,
+    ) -> u32 {
+        organizador.require_auth();
+
+        if titulo.len() == 0 || titulo.len() > 64 {
+            panic_with_error!(&env, Error::TituloInvalido);
+        }
+        if meta <= 0 {
+            panic_with_error!(&env, Error::MetaInvalida);
+        }
+        let ahora = env.ledger().timestamp();
+        if fecha_limite <= ahora || fecha_limite > ahora + DURACION_MAXIMA {
+            panic_with_error!(&env, Error::FechaInvalida);
+        }
+        validar_beneficiarios(&env, &organizador, &beneficiarios);
+
+        let id: u32 = env.storage().instance().get(&DataKey::Siguiente).unwrap();
+        let vaca = Vaca {
+            id,
+            organizador: organizador.clone(),
+            titulo,
+            meta,
+            fecha_limite,
+            beneficiarios,
+            recaudado: 0,
+            devuelto: 0,
+            estado: Estado::Abierta,
+            creada: ahora,
+        };
+        guardar(&env, &DataKey::Vaca(id), &vaca);
+        guardar(&env, &DataKey::Aportantes(id), &Vec::<Address>::new(&env));
+        env.storage().instance().set(&DataKey::Siguiente, &(id + 1));
+        extender_instancia(&env);
+
+        VacaCreada {
+            id,
+            organizador,
+            meta,
+            fecha_limite,
+        }
+        .publish(&env);
+        id
+    }
+
+    // -----------------------------------------------------------------------
+    // Lecturas
+    // -----------------------------------------------------------------------
+
+    pub fn vaca(env: Env, id: u32) -> Vaca {
+        leer_vaca(&env, id)
+    }
+
+    pub fn total_vacas(env: Env) -> u32 {
+        env.storage().instance().get(&DataKey::Siguiente).unwrap_or(0)
+    }
+
+    /// Lista paginada de vacas, de la más nueva a la más vieja.
+    pub fn vacas(env: Env, desde: u32, cantidad: u32) -> Vec<Vaca> {
+        let total: u32 = env.storage().instance().get(&DataKey::Siguiente).unwrap_or(0);
+        let mut out = Vec::new(&env);
+        let cantidad = if cantidad > 20 { 20 } else { cantidad };
+        let mut i = desde;
+        while i < total && out.len() < cantidad {
+            let id = total - 1 - i;
+            out.push_back(leer_vaca(&env, id));
+            i += 1;
+        }
+        out
+    }
+
+    pub fn aporte(env: Env, id: u32, cuenta: Address) -> i128 {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Aporte(id, cuenta))
+            .unwrap_or(0)
+    }
+
+    pub fn aportantes(env: Env, id: u32) -> Vec<Address> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Aportantes(id))
+            .unwrap_or(Vec::new(&env))
+    }
+
+    /// Lo que el contrato dice que custodia. La página de transparencia lo
+    /// compara contra el saldo real de USDC del contrato.
+    pub fn custodia(env: Env) -> i128 {
+        custodia(&env)
+    }
+
+    pub fn usdc(env: Env) -> Address {
+        env.storage().instance().get(&DataKey::Usdc).unwrap()
+    }
+
+    pub fn recibo(env: Env) -> Address {
+        env.storage().instance().get(&DataKey::Recibo).unwrap()
+    }
+}
+
+mod test;
