@@ -141,6 +141,31 @@ pub struct Aporte {
     pub monto: i128,
 }
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Liberada {
+    #[topic]
+    pub id: u32,
+    pub monto: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Pago {
+    #[topic]
+    pub id: u32,
+    #[topic]
+    pub beneficiario: Address,
+    pub monto: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Cancelada {
+    #[topic]
+    pub id: u32,
+}
+
 #[contract]
 pub struct VacaContract;
 
@@ -331,6 +356,69 @@ impl VacaContract {
             monto,
         }
         .publish(&env);
+    }
+
+    /// Libera lo recaudado y lo **reparte** entre los beneficiarios según sus
+    /// porcentajes. Condiciones:
+    /// * solo el organizador puede pedirlo;
+    /// * la meta tiene que estar alcanzada;
+    /// * a más tardar 7 días después de la fecha límite;
+    /// * una sola vez.
+    pub fn liberar(env: Env, id: u32) {
+        let mut vaca = leer_vaca(&env, id);
+        vaca.organizador.require_auth();
+        if vaca.estado != Estado::Abierta {
+            panic_with_error!(&env, Error::NoEstaAbierta);
+        }
+        if vaca.recaudado < vaca.meta {
+            panic_with_error!(&env, Error::MetaNoAlcanzada);
+        }
+        if env.ledger().timestamp() >= vaca.fecha_limite + PLAZO_LIBERACION {
+            panic_with_error!(&env, Error::FueraDePlazo);
+        }
+
+        let total = vaca.recaudado - vaca.devuelto;
+        vaca.estado = Estado::Liberada;
+        guardar(&env, &DataKey::Vaca(id), &vaca);
+        env.storage()
+            .instance()
+            .set(&DataKey::Custodia, &(custodia(&env) - total));
+        extender_instancia(&env);
+
+        let yo = env.current_contract_address();
+        let usdc = usdc(&env);
+        let n = vaca.beneficiarios.len();
+        let mut pagado: i128 = 0;
+        for i in 0..n {
+            let b = vaca.beneficiarios.get_unchecked(i);
+            // El último se lleva el resto para que no queden centavos atrapados.
+            let monto = if i == n - 1 {
+                total - pagado
+            } else {
+                total * (b.bps as i128) / (BPS_TOTAL as i128)
+            };
+            pagado += monto;
+            usdc.transfer(&yo, &b.cuenta, &monto);
+            Pago {
+                id,
+                beneficiario: b.cuenta,
+                monto,
+            }
+            .publish(&env);
+        }
+        Liberada { id, monto: total }.publish(&env);
+    }
+
+    /// El organizador cancela la vaca y se abren los reembolsos.
+    pub fn cancelar(env: Env, id: u32) {
+        let mut vaca = leer_vaca(&env, id);
+        vaca.organizador.require_auth();
+        if vaca.estado != Estado::Abierta {
+            panic_with_error!(&env, Error::NoEstaAbierta);
+        }
+        vaca.estado = Estado::Cancelada;
+        guardar(&env, &DataKey::Vaca(id), &vaca);
+        Cancelada { id }.publish(&env);
     }
 
     // -----------------------------------------------------------------------
