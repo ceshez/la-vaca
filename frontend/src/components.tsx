@@ -4,6 +4,8 @@ import { CONTRATOS, expert } from "./lib/config";
 import { altitud, corta, CUMBRE_M, porcentaje, relativo, usdc } from "./lib/formato";
 import { CLASE_FASE, fase, TEXTO_FASE, type Fase, type Vaca } from "./lib/vaca";
 import { useWallet } from "./lib/wallet";
+import { Montana } from "./vaquita/Montana";
+import { Vaquita, type Modo } from "./vaquita/Vaquita";
 
 /** Carga asíncrona con recarga manual. */
 export function useCarga<T>(fn: () => Promise<T>, deps: unknown[] = []) {
@@ -118,24 +120,45 @@ export function AvisosWallet() {
 
 // ---------------------------------------------------------------------------
 
-export function Altimetro({ vaca }: { vaca: Vaca }) {
+/** Cómo se siente la vaquita según la fase de la vaca. */
+export function modoVaca(f: Fase): Modo {
+  if (f === "cumbre" || f === "liberada") return "feliz";
+  if (f === "cancelada" || f === "vencida" || f === "abandonada") return "triste";
+  return "camina";
+}
+
+export function Altimetro({
+  vaca,
+  compacta = false,
+  extra = 0n,
+}: {
+  vaca: Vaca;
+  compacta?: boolean;
+  /** Aporte que se está escribiendo: dibuja una vaquita fantasma más arriba. */
+  extra?: bigint;
+}) {
   const f = fase(vaca);
   const neto = vaca.recaudado - vaca.devuelto;
   const pct = porcentaje(vaca.recaudado, vaca.meta);
-  const clase =
-    f === "cancelada" || f === "vencida" || f === "abandonada"
-      ? "cancelada"
-      : vaca.recaudado >= vaca.meta
-        ? "cumbre"
-        : "";
+  const pctPrevia = extra > 0n ? porcentaje(vaca.recaudado + extra, vaca.meta) : undefined;
   return (
     <div className="altimetro">
-      <div className="altimetro-barra" role="progressbar" aria-valuenow={pct}>
-        <div className={`altimetro-relleno ${clase}`} style={{ width: `${pct}%` }} />
-      </div>
+      <Montana
+        progreso={pct / 100}
+        previa={pctPrevia !== undefined ? pctPrevia / 100 : undefined}
+        modo={modoVaca(f)}
+        compacta={compacta}
+        etiqueta={compacta ? undefined : `${Math.round(pct)}% de la meta`}
+      />
       <div className="altimetro-pie">
         <span>
           {altitud(vaca.recaudado, vaca.meta).toLocaleString("es-CR")} m / {CUMBRE_M.toLocaleString("es-CR")} m
+          {pctPrevia !== undefined && (
+            <strong style={{ color: "var(--azul)" }}>
+              {" "}
+              → {altitud(vaca.recaudado + extra, vaca.meta).toLocaleString("es-CR")} m con tu aporte
+            </strong>
+          )}
         </span>
         <span>
           {usdc(f === "liberada" ? vaca.recaudado : neto)} / {usdc(vaca.meta, 0)} USDC
@@ -158,7 +181,7 @@ export function TarjetaVaca({ vaca }: { vaca: Vaca }) {
         <PastillaFase f={f} />
       </div>
       <h3>{vaca.titulo}</h3>
-      <Altimetro vaca={vaca} />
+      <Altimetro vaca={vaca} compacta />
       <div className="fila">
         <span className="etiqueta apagado">
           {f === "abierta" || f === "cumbre" ? `Cierra ${relativo(vaca.fecha_limite)}` : `Cerró ${relativo(vaca.fecha_limite)}`}
@@ -192,18 +215,7 @@ export function Seccion({ children }: { children: ReactNode }) {
 // ---------------------------------------------------------------------------
 
 export function Logo() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" fill="#1f3bff" />
-      <path
-        d="M5 24 L13 10 L18 18 L21 14 L27 24 Z"
-        fill="#fff"
-        stroke="#0a1a4a"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  return <Vaquita soloCabeza tamano={26} muge={false} />;
 }
 
 function IconoWallet() {
