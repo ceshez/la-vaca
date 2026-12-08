@@ -45,7 +45,7 @@ export function Encabezado() {
           <Logo />
           <span className="marca-nombre">La Vaca</span>
           <span className="marca-sep oculto-movil" />
-          <span className="etiqueta oculto-movil">Pura Vida Bootcamp</span>
+          <span className="etiqueta oculto-movil">Vaquitas on-chain</span>
         </Link>
         <nav className="nav">
           <NavLink to="/" end className={({ isActive }) => (isActive ? "activo" : "")}>
