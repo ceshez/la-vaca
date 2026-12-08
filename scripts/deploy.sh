@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Despliega La Vaca en Stellar Testnet y escribe la configuración del frontend.
+# Despliega La Vaca en Stellar Testnet y guarda las direcciones en
+# deployments/testnet.json (el frontend las lee de ahí).
 #
 # Uso:  ./scripts/deploy.sh [alias-de-la-cuenta]
 # Requiere: stellar CLI, rust con target wasm32v1-none.
@@ -17,6 +18,7 @@ if ! stellar keys address "$FUENTE" >/dev/null 2>&1; then
   stellar keys generate "$FUENTE" --network "$RED" --fund
 fi
 
+mkdir -p deployments
 echo "→ Compilando contratos"
 stellar contract build --out-dir target/wasm
 
@@ -38,13 +40,6 @@ LEDGER=$(curl -s -X POST https://soroban-testnet.stellar.org \
   -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' \
   | sed -E 's/.*"sequence":([0-9]+).*/\1/')
-
-cat > frontend/.env <<ENV
-VITE_VACA_ID=$VACA_ID
-VITE_RECIBO_ID=$RECIBO_ID
-VITE_USDC_ID=$USDC_ID
-VITE_DEPLOY_LEDGER=$LEDGER
-ENV
 
 cat > deployments/testnet.json <<JSON
 {
