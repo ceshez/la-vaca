@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { AvisosWallet, Cargando, Seccion, TarjetaVaca, useCarga } from "../components";
 import { usdc } from "../lib/formato";
 import { custodia, fase, listarVacas } from "../lib/vaca";
+import { Paisaje } from "../vaquita/Paisaje";
 
 export default function Inicio() {
   const { datos, error, cargando } = useCarga(async () => {
@@ -16,40 +17,37 @@ export default function Inicio() {
 
   return (
     <>
-      <section className="heroe">
-        <div className="contenedor">
-          <div className="heroe-arriba">
-            <span className="pastilla">Stellar Testnet · USDC</span>
-            <Link to="/transparencia" className="boton secundario chico">
-              Ver bitácora pública →
-            </Link>
+      <Paisaje>
+        <span className="pastilla">Stellar Testnet · USDC</span>
+        <h1>Hacé una vaca sin confiarle la plata a nadie</h1>
+        <p>
+          Juntá para el paseo, el regalo o la cuota del equipo. El dinero queda en un contrato,
+          solo puede ir a los beneficiarios fijados al inicio y, si no se llega a la meta, cada
+          quien recupera exactamente lo suyo.
+        </p>
+        <div className="fila izq" style={{ gap: 12, flexWrap: "wrap" }}>
+          <Link to="/crear" className="boton">
+            + Armar una vaca
+          </Link>
+          <Link to="/transparencia" className="boton secundario">
+            Ver bitácora pública
+          </Link>
+        </div>
+        <div className="cifras-mini">
+          <div className="cifra-mini">
+            <span className="etiqueta">Expediciones</span>
+            <strong>{datos ? vacas.length : "—"}</strong>
           </div>
-          <span className="etiqueta">Campamento base · La Vaca</span>
-          <h1>Hacer una vaca sin tener que confiarle la plata a nadie</h1>
-          <p>
-            Juntá plata para el paseo, el regalo o la cuota del equipo. El dinero queda en un
-            contrato, solo puede ir a los beneficiarios que se fijaron al inicio y, si no se llega a
-            la meta, cada quien recupera exactamente lo suyo.
-          </p>
-          <div className="datos">
-            <div className="dato">
-              <span className="etiqueta">Expediciones</span>
-              <strong>{datos ? vacas.length : "—"}</strong>
-              <span className="sub">{activas.length} activas</span>
-            </div>
-            <div className="dato">
-              <span className="etiqueta">En custodia</span>
-              <strong>{datos ? usdc(datos.enCustodia) : "—"} USDC</strong>
-              <span className="sub">dentro del contrato</span>
-            </div>
-            <div className="dato">
-              <span className="etiqueta">Cumbres</span>
-              <strong>{datos ? cumbres : "—"}</strong>
-              <span className="sub">vacas liberadas</span>
-            </div>
+          <div className="cifra-mini">
+            <span className="etiqueta">En custodia</span>
+            <strong>{datos ? usdc(datos.enCustodia) : "—"} USDC</strong>
+          </div>
+          <div className="cifra-mini">
+            <span className="etiqueta">Cumbres</span>
+            <strong>{datos ? cumbres : "—"}</strong>
           </div>
         </div>
-      </section>
+      </Paisaje>
 
       <Seccion>
         <div style={{ display: "grid", gap: 16, marginBottom: 24 }}>
