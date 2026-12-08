@@ -32,6 +32,9 @@ enum DataKey {
 #[repr(u32)]
 pub enum TokenError {
     MontoInvalido = 1,
+    SaldoInsuficiente = 2,
+    /// Los recibos son personales: no se pueden transferir ni delegar.
+    NoTransferible = 3,
 }
 
 #[contractevent]
@@ -39,6 +42,14 @@ pub enum TokenError {
 pub struct Acunado {
     #[topic]
     pub to: Address,
+    pub amount: i128,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Quemado {
+    #[topic]
+    pub from: Address,
     pub amount: i128,
 }
 
@@ -100,6 +111,54 @@ impl VacaToken {
             .set(&DataKey::Supply, &(supply(&env) + amount));
         extender_instancia(&env);
         Acunado { to, amount }.publish(&env);
+    }
+
+    /// Quema recibos cuando se devuelve un aporte. Solo el admin.
+    pub fn clawback(env: Env, from: Address, amount: i128) {
+        admin(&env).require_auth();
+        if amount <= 0 {
+            panic_with_error!(&env, TokenError::MontoInvalido);
+        }
+        let saldo = leer_saldo(&env, &from);
+        if saldo < amount {
+            panic_with_error!(&env, TokenError::SaldoInsuficiente);
+        }
+        escribir_saldo(&env, &from, saldo - amount);
+        env.storage()
+            .instance()
+            .set(&DataKey::Supply, &(supply(&env) - amount));
+        extender_instancia(&env);
+        Quemado { from, amount }.publish(&env);
+    }
+
+    /// Los recibos no se mueven: si se pudieran vender, el recibo dejaría
+    /// de reflejar quién puso la plata.
+    pub fn transfer(env: Env, _from: Address, _to: Address, _amount: i128) {
+        panic_with_error!(&env, TokenError::NoTransferible);
+    }
+
+    pub fn transfer_from(
+        env: Env,
+        _spender: Address,
+        _from: Address,
+        _to: Address,
+        _amount: i128,
+    ) {
+        panic_with_error!(&env, TokenError::NoTransferible);
+    }
+
+    pub fn approve(
+        env: Env,
+        _from: Address,
+        _spender: Address,
+        _amount: i128,
+        _expiration_ledger: u32,
+    ) {
+        panic_with_error!(&env, TokenError::NoTransferible);
+    }
+
+    pub fn allowance(_env: Env, _from: Address, _spender: Address) -> i128 {
+        0
     }
 
     pub fn admin(env: Env) -> Address {
