@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AvisosWallet, Seccion } from "../components";
 import { aUnidades } from "../lib/formato";
+import { estadoCuenta } from "../lib/stellar";
 import { crearVaca } from "../lib/vaca";
 import { useWallet } from "../lib/wallet";
 
@@ -63,6 +64,19 @@ export default function Crear() {
     const problema = validar();
     if (problema) return setError(problema);
 
+    // Un beneficiario sin trustline a USDC no puede recibir el pago y
+    // `liberar` fallaría. Lo avisamos antes de crear la vaca.
+    setEnviando(true);
+    for (const f of filas) {
+      const c = f.cuenta.trim();
+      if (c.startsWith("G") && !(await estadoCuenta(c)).tieneTrustline) {
+        setEnviando(false);
+        return setError(
+          `El beneficiario ${c.slice(0, 6)}… no tiene USDC activado (trustline), así que no podría recibir el pago. Pedile que pase por el Campamento base.`,
+        );
+      }
+    }
+
     // Convertimos porcentajes a puntos básicos; el último absorbe el redondeo.
     let acumulado = 0;
     const beneficiarios = filas.map((f, i) => {
@@ -72,7 +86,6 @@ export default function Crear() {
       return { cuenta: f.cuenta.trim(), bps };
     });
 
-    setEnviando(true);
     try {
       const r = await crearVaca(w.direccion, w.firmar, {
         titulo: titulo.trim(),
