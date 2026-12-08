@@ -1,9 +1,11 @@
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/geist-pixel";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { HashRouter, Route, Routes } from "react-router-dom";
 import { Encabezado, Pie } from "./components";
+import { ProveedorAvisos } from "./lib/avisos";
 import { ProveedorWallet } from "./lib/wallet";
 import Campamento from "./paginas/Campamento";
 import Crear from "./paginas/Crear";
@@ -15,6 +17,7 @@ import "./styles.css";
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ProveedorWallet>
+      <ProveedorAvisos>
       <HashRouter>
         <Encabezado />
         <main>
@@ -28,6 +31,7 @@ createRoot(document.getElementById("root")!).render(
         </main>
         <Pie />
       </HashRouter>
+      </ProveedorAvisos>
     </ProveedorWallet>
   </StrictMode>,
 );
