@@ -1,4 +1,4 @@
-# 🏔️ La Vaca
+# 🐄 La Vaca
 
 **Crowdfunding "todo o nada" entre amigos, en Stellar.**
 Juntá plata para el paseo, el regalo o la cuota del equipo sin tener que confiarle el dinero a nadie.
@@ -11,6 +11,8 @@ Juntá plata para el paseo, el regalo o la cuota del equipo sin tener que confia
 | Contrato **La Vaca** | `CD2GOYICRCB4TUWGWR6DERSK6CISHLMIGACE3O4LVOSHBOQ7ETQ3FIHK` | [ver ↗](https://stellar.expert/explorer/testnet/contract/CD2GOYICRCB4TUWGWR6DERSK6CISHLMIGACE3O4LVOSHBOQ7ETQ3FIHK) |
 | Token **VACA** (recibos) | `CCC6UTD5CVH7Z3Q2CW3VHYN7GRVVXHDBKYZ2HJD7C2QVVYN36CX4RJIP` | [ver ↗](https://stellar.expert/explorer/testnet/contract/CCC6UTD5CVH7Z3Q2CW3VHYN7GRVVXHDBKYZ2HJD7C2QVVYN36CX4RJIP) |
 | USDC (Circle, testnet) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` | [ver ↗](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
+![Portada de La Vaca: paisaje pixel con la vaquita paseando](docs/portada.jpg)
 
 ---
 
@@ -99,6 +101,21 @@ test result: ok. 4 passed    (vaca-token)
 - Los **recibos VACA** en circulación y los totales aportados, repartidos y devueltos.
 - La **bitácora de movimientos** (vacas creadas, aportes, pagos a beneficiarios, liberaciones, cancelaciones y reembolsos), leída de los eventos del contrato, con **cada transacción enlazada a Stellar Expert**.
 
+## La experiencia: una vaquita que sube la montaña
+
+La interfaz tiene identidad propia en pixel art, pensada para que mover plata en grupo se sienta claro y amigable:
+
+![Detalle de una expedición: la vaquita sube la montaña según lo recaudado](docs/expedicion.jpg)
+
+- **La vaquita** es la mascota: un sprite pixel art animado hecho a mano ([`frontend/src/vaquita`](frontend/src/vaquita)). Respira, parpadea, mueve la cola y la campana, y si le hacés clic, muge. Su ánimo depende del estado de la vaca: **camina** mientras está abierta, **salta con corazones** al llegar a la cumbre y **llora** si se canceló o no llegó.
+- **La montaña es la barra de progreso.** La meta es la cumbre de 3 400 m y la vaquita sube por el sendero según lo recaudado. Las banderas de los campamentos (25/50/75 %) se pintan y ondean al alcanzarlas.
+- **Vaquita fantasma:** mientras escribís cuánto aportar, una vaquita transparente te muestra a qué altura llegaría la vaca con tu aporte ("→ 2 900 m con tu aporte").
+- **Montos rápidos** (5 / 10 / 25 USDC) y un botón **"Lo que falta"** que completa la meta de un toque.
+- **El aporte en 2 pasos se ve en pantalla:** primero firmás el `approve` y después el contrato cobra con `transfer_from`.
+- **Cuenta regresiva en vivo** hasta la fecha límite.
+- **Confeti pixel y avisos con la vaquita** (feliz si salió bien, triste si falló) con el enlace a la transacción en Stellar Expert.
+- **Campamento base:** una guía paso a paso para dejar la wallet lista (Friendbot, trustline USDC, faucet de Circle y el token VACA en Freighter).
+
 ## Correrlo en tu compu
 
 ### Requisitos
@@ -155,6 +172,8 @@ contracts/
 deployments/
   testnet.json   Direcciones desplegadas (las usa el frontend)
 frontend/        Vite + React + TypeScript, @stellar/stellar-sdk y Freighter
+  src/vaquita/   Sprite pixel art, montaña de progreso, paisaje y cuenta regresiva
+docs/            Capturas de pantalla
 scripts/
   deploy.sh      Despliegue en testnet
   test.sh        Compila wasm y corre los tests
