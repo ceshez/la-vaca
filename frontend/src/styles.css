@@ -754,3 +754,23 @@ input.mono {
     margin-bottom: 10px;
   }
 }
+
+/* ---------- Ajustes de ancho medio ---------- */
+
+.marca-nombre,
+.nav a,
+.boton,
+.pastilla,
+.etiqueta {
+  white-space: nowrap;
+}
+
+@media (max-width: 1040px) {
+  .marca .etiqueta,
+  .marca-sep {
+    display: none;
+  }
+  .nav a {
+    padding: 8px 8px;
+  }
+}

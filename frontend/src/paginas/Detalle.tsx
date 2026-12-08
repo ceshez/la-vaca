@@ -126,6 +126,7 @@ export default function Detalle() {
             <div className="tarjeta">
               <div className="tarjeta-cabeza">
                 <span className="etiqueta">Beneficiarios · reparto fijo</span>
+                <span className="etiqueta apagado">{f === "liberada" ? "pagado" : "al liberar"}</span>
               </div>
               <div className="tarjeta-cuerpo lista">
                 {vaca.beneficiarios.map((b) => (
@@ -134,8 +135,8 @@ export default function Detalle() {
                       <strong>{(b.bps / 100).toLocaleString("es-CR")}%</strong>
                       <Direccion id={b.cuenta} n={8} />
                     </div>
-                    <span className="monto">
-                      {usdc((vaca.recaudado * BigInt(b.bps)) / 10_000n)} USDC
+                    <span className="monto" title="Lo que recibe al liberar">
+                      {usdc(((vaca.recaudado > vaca.meta ? vaca.recaudado : vaca.meta) * BigInt(b.bps)) / 10_000n)} USDC
                     </span>
                   </div>
                 ))}
