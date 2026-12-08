@@ -148,6 +148,7 @@ export function Altimetro({
         previa={pctPrevia !== undefined ? pctPrevia / 100 : undefined}
         modo={modoVaca(f)}
         compacta={compacta}
+        metros={altitud(vaca.recaudado, vaca.meta)}
         etiqueta={compacta ? undefined : `${Math.round(pct)}% de la meta`}
       />
       <div className="altimetro-pie">

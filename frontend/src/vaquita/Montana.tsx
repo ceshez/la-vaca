@@ -64,12 +64,15 @@ export function Montana({
   modo = "camina",
   compacta = false,
   etiqueta,
+  metros: metrosExactos,
 }: {
   progreso: number;
   previa?: number;
   modo?: Modo;
   compacta?: boolean;
   etiqueta?: string;
+  /** Altitud a mostrar; si no se pasa, se calcula del progreso. */
+  metros?: number;
 }) {
   const t = Math.max(0, Math.min(1, progreso));
   const tp = previa !== undefined ? Math.max(0, Math.min(1, previa)) : undefined;
@@ -79,7 +82,7 @@ export function Montana({
     // Pies de la vaquita (fila 15 del sprite) sobre el sendero.
     return `translate(${p.x - ANCHO_VACA / 2}px, ${p.y - (15 - VISTA_VAQUITA.y) * escala}px)`;
   };
-  const metros = Math.round(t * CUMBRE_M);
+  const metros = metrosExactos ?? Math.round(t * CUMBRE_M);
 
   return (
     <svg
