@@ -166,6 +166,16 @@ pub struct Cancelada {
     pub id: u32,
 }
 
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Reembolso {
+    #[topic]
+    pub id: u32,
+    #[topic]
+    pub aportante: Address,
+    pub monto: i128,
+}
+
 #[contract]
 pub struct VacaContract;
 
@@ -211,6 +221,21 @@ fn recibo(env: &Env) -> ReciboClient<'_> {
 
 fn custodia(env: &Env) -> i128 {
     env.storage().instance().get(&DataKey::Custodia).unwrap_or(0)
+}
+
+/// ¿Se puede pedir la devolución en esta vaca?
+fn es_reembolsable(env: &Env, vaca: &Vaca) -> bool {
+    let ahora = env.ledger().timestamp();
+    match vaca.estado {
+        Estado::Cancelada => true,
+        Estado::Liberada => false,
+        Estado::Abierta => {
+            // Venció sin llegar a la meta...
+            (ahora >= vaca.fecha_limite && vaca.recaudado < vaca.meta)
+                // ...o llegó a la meta pero el organizador nunca liberó.
+                || ahora >= vaca.fecha_limite + PLAZO_LIBERACION
+        }
+    }
 }
 
 fn validar_beneficiarios(env: &Env, organizador: &Address, lista: &Vec<Beneficiario>) {
@@ -421,12 +446,53 @@ impl VacaContract {
         Cancelada { id }.publish(&env);
     }
 
+    /// Devuelve a `aportante` exactamente lo que aportó y quema sus recibos.
+    /// Solo el propio aportante puede pedir su devolución.
+    pub fn reembolsar(env: Env, id: u32, aportante: Address) -> i128 {
+        aportante.require_auth();
+        let mut vaca = leer_vaca(&env, id);
+        if !es_reembolsable(&env, &vaca) {
+            panic_with_error!(&env, Error::NoReembolsable);
+        }
+        let key = DataKey::Aporte(id, aportante.clone());
+        let monto: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+        if monto <= 0 {
+            panic_with_error!(&env, Error::SinAporte);
+        }
+
+        // Efectos primero: el aporte queda en cero antes de mover la plata,
+        // así un segundo reembolso es imposible.
+        guardar(&env, &key, &0i128);
+        vaca.devuelto += monto;
+        guardar(&env, &DataKey::Vaca(id), &vaca);
+        env.storage()
+            .instance()
+            .set(&DataKey::Custodia, &(custodia(&env) - monto));
+        extender_instancia(&env);
+
+        let yo = env.current_contract_address();
+        usdc(&env).transfer(&yo, &aportante, &monto);
+        recibo(&env).clawback(&aportante, &monto);
+
+        Reembolso {
+            id,
+            aportante,
+            monto,
+        }
+        .publish(&env);
+        monto
+    }
+
     // -----------------------------------------------------------------------
     // Lecturas
     // -----------------------------------------------------------------------
 
     pub fn vaca(env: Env, id: u32) -> Vaca {
         leer_vaca(&env, id)
+    }
+
+    pub fn reembolsable(env: Env, id: u32) -> bool {
+        es_reembolsable(&env, &leer_vaca(&env, id))
     }
 
     pub fn total_vacas(env: Env) -> u32 {
