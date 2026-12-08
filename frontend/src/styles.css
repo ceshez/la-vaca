@@ -773,3 +773,242 @@ input.mono {
     padding: 8px 8px;
   }
 }
+
+/* ==========================================================================
+   Identidad propia: vaquita pixel art, cielo y pasto
+   ========================================================================== */
+
+:root {
+  --pixel: "Geist Pixel Variable", var(--mono);
+  --cielo: #cfe8ff;
+  --cielo-claro: #e8f4ff;
+  --pasto: #4cc36a;
+  --pasto-oscuro: #2e9e4f;
+  --rosa: #ff9fb8;
+  --oro: #ffc83d;
+  --nieve: #f7fbff;
+}
+
+.pixel {
+  font-family: var(--pixel);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* ---------- Vaquita ---------- */
+
+.vaquita {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+.vaquita svg {
+  overflow: visible;
+  display: block;
+}
+
+.vaquita.clicable {
+  cursor: pointer;
+}
+
+.vaquita g {
+  transform-box: fill-box;
+}
+
+.vq-todo {
+  animation: vq-respira 1.2s steps(1) infinite;
+}
+
+.vq-cola {
+  transform-origin: top center;
+  animation: vq-cola 0.9s steps(1) infinite;
+}
+
+.vq-ojo {
+  transform-origin: center;
+  animation: vq-parpadeo 4.2s steps(1) infinite;
+}
+
+.vq-campana {
+  transform-origin: top center;
+  animation: vq-cola 1.4s steps(1) infinite reverse;
+}
+
+.modo-camina .vq-patas-a {
+  animation: vq-paso 0.36s steps(1) infinite;
+}
+
+.modo-camina .vq-patas-b {
+  animation: vq-paso 0.36s steps(1) infinite 0.18s;
+}
+
+.modo-camina .vq-todo {
+  animation-duration: 0.36s;
+}
+
+.modo-feliz .vq-todo {
+  animation: vq-salto 0.7s steps(4) infinite;
+}
+
+.vq-corazon {
+  animation: vq-flota 1.4s steps(6) infinite;
+}
+
+.vq-corazon.dos {
+  animation-delay: 0.7s;
+}
+
+.modo-triste .vq-todo {
+  animation: none;
+}
+
+.modo-triste .vq-cabeza {
+  transform: translateY(1px);
+}
+
+.modo-triste .vq-cuerpo,
+.modo-triste .vq-cabeza {
+  filter: saturate(0.35);
+}
+
+.vq-brinco {
+  animation: vq-brinco 0.4s steps(4);
+}
+
+@keyframes vq-brinco {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.modo-triste .vq-cola {
+  animation: none;
+}
+
+.vq-lagrima {
+  animation: vq-lagrima 1.6s steps(8) infinite;
+}
+
+.muu {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% 0;
+  margin-bottom: 4px;
+  font-family: var(--pixel);
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--tinta);
+  background: var(--blanco);
+  border: 2px solid var(--tinta);
+  box-shadow: var(--sombra-chica);
+  padding: 6px 8px;
+  z-index: 5;
+  animation: vq-globo 1.4s steps(1) forwards;
+}
+
+.muu::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 8px;
+  height: 8px;
+  background: var(--blanco);
+  border-right: 2px solid var(--tinta);
+  border-bottom: 2px solid var(--tinta);
+  translate: -50% -5px;
+  rotate: 45deg;
+}
+
+@keyframes vq-respira {
+  50% {
+    transform: translateY(0.5px);
+  }
+}
+
+@keyframes vq-cola {
+  0% {
+    transform: rotate(18deg);
+  }
+  50% {
+    transform: rotate(-12deg);
+  }
+}
+
+@keyframes vq-parpadeo {
+  0%,
+  93% {
+    transform: scaleY(1);
+  }
+  94%,
+  97% {
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes vq-paso {
+  50% {
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes vq-salto {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes vq-flota {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+
+@keyframes vq-lagrima {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+}
+
+@keyframes vq-globo {
+  0% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+  10% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vaquita *,
+  .muu {
+    animation: none !important;
+  }
+}
