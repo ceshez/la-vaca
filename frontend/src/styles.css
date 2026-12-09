@@ -1434,3 +1434,72 @@ input.mono {
 .cuadricula.reglas {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
+
+/* ---------- Meta sobrepasada: fiesta en la cumbre ---------- */
+
+.modo-fiesta .vq-todo {
+  animation: vq-fiesta 0.9s steps(6) infinite;
+}
+
+@keyframes vq-fiesta {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  25% {
+    transform: translateY(-3px) rotate(-8deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(0);
+  }
+  75% {
+    transform: translateY(-3px) rotate(8deg);
+  }
+}
+
+.vq-gorro {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: ondea 0.45s steps(2) infinite;
+}
+
+.fuego {
+  transform-box: view-box;
+  animation: fuego 1.8s steps(6) infinite;
+  opacity: 0;
+}
+
+@keyframes fuego {
+  0% {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  60% {
+    transform: scale(1.3);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+.montana-texto.medio {
+  font-size: 10px;
+}
+
+.cartel-exceso {
+  animation: late 0.9s steps(2) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes late {
+  50% {
+    transform: scale(1.06) rotate(-2deg);
+  }
+}
+
+.altimetro.sobre-meta .altimetro-pie strong.extra {
+  color: var(--pasto-oscuro);
+}

@@ -64,5 +64,6 @@ export function altitud(recaudado: bigint, meta: bigint): number {
 
 export function porcentaje(recaudado: bigint, meta: bigint): number {
   if (meta <= 0n) return 0;
-  return Math.min(100, Number((recaudado * 1000n) / meta) / 10);
+  // Sin tope: la meta se puede sobrepasar (120 %, 150 %...).
+  return Number((recaudado * 1000n) / meta) / 10;
 }

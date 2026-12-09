@@ -14,7 +14,7 @@ import {
   type Pieza,
 } from "./sprite";
 
-export type Modo = "quieta" | "camina" | "feliz" | "triste";
+export type Modo = "quieta" | "camina" | "feliz" | "triste" | "fiesta";
 
 const MUUS = ["¡Muuu!", "¡Muuuu!", "Mu.", "¡Pura vida!", "¡Aportá!", "¡Muuuuuu!"];
 
@@ -53,7 +53,16 @@ export function VaquitaSVG({ modo = "quieta", soloCabeza = false }: { modo?: Mod
         <Pixeles piezas={CAMPANA} className="vq-campana" />
         {modo === "triste" && <Pixeles piezas={LAGRIMA} className="vq-lagrima" />}
       </g>
-      {modo === "feliz" && !soloCabeza && (
+      {modo === "fiesta" && (
+        <g className="vq-gorro">
+          <rect x={16} y={-4} width={1} height={1} fill="#ffc83d" />
+          <rect x={15.5} y={-3} width={2} height={1} fill="#ff4d6d" />
+          <rect x={15} y={-2} width={3} height={1} fill="#1f3bff" />
+          <rect x={14.5} y={-1} width={4} height={1} fill="#ff4d6d" />
+          <rect x={14} y={0} width={5} height={1} fill="#ffc83d" />
+        </g>
+      )}
+      {(modo === "feliz" || modo === "fiesta") && !soloCabeza && (
         <g>
           <g transform="translate(14 -7) scale(0.6)">
             <Pixeles piezas={CORAZON} className="vq-corazon" />

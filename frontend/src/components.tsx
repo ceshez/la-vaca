@@ -154,6 +154,9 @@ export function Altimetro({
       <div className="altimetro-pie">
         <span>
           {altitud(vaca.recaudado, vaca.meta).toLocaleString("es-CR")} m / {CUMBRE_M.toLocaleString("es-CR")} m
+          {pct > 100 && (
+            <strong style={{ color: "var(--pasto-oscuro)" }}> · ¡{Math.round(pct)}% de la meta!</strong>
+          )}
           {pctPrevia !== undefined && (
             <strong style={{ color: "var(--azul)" }}>
               {" "}
