@@ -13,6 +13,8 @@ Crowdfunding *todo o nada* en Stellar: el dinero queda en un contrato y solo pue
 ![USDC](https://img.shields.io/badge/USDC-Circle-2775ca?style=flat-square)
 ![Pura Vida Bootcamp](https://img.shields.io/badge/Pura%20Vida%20Bootcamp-Campamento%2004-ffc83d?style=flat-square)
 
+### [🐄 Probala en vivo → ceshez.github.io/la-vaca](https://ceshez.github.io/la-vaca/)
+
 </div>
 
 ![Portada de La Vaca](docs/portada.jpg)
