@@ -1,42 +1,126 @@
+import { useEffect, useRef, useState } from "react";
 import { CUMBRE_M } from "../lib/formato";
 import { VaquitaSVG, VISTA_VAQUITA, type Modo } from "./Vaquita";
 
-/** Base y cumbre del sendero que sube la vaquita (coordenadas del SVG). */
-const BASE = { x: 30, y: 128 };
-const CUMBRE = { x: 318, y: 30 };
-const ANCHO_VACA = 50;
-const CAMPAMENTOS = [0.25, 0.5, 0.75];
+/*
+ * La montaña se arma con una lista de escalones. Todo lo demás (la vaquita,
+ * el sendero dorado, las banderas, la nieve y la cumbre) se calcula de esos
+ * mismos escalones, así que siempre coinciden.
+ */
 
-function punto(t: number) {
-  return { x: BASE.x + (CUMBRE.x - BASE.x) * t, y: BASE.y + (CUMBRE.y - BASE.y) * t };
+const SUELO = 134;
+const INICIO_X = 16;
+const ANCHO_ESCALON = 24;
+const ALTO_ESCALON = 8;
+const ESCALONES = 11;
+const ANCHO_CUMBRE = 48;
+
+interface Escalon {
+  x0: number;
+  x1: number;
+  y: number;
 }
 
-/** Polígono escalonado (pixel) entre dos puntos. */
-function escalera(a: { x: number; y: number }, b: { x: number; y: number }, paso = 8) {
-  const pts: string[] = [];
-  const n = Math.max(1, Math.round(Math.abs(b.x - a.x) / paso));
-  for (let i = 0; i < n; i++) {
-    const x0 = a.x + ((b.x - a.x) * i) / n;
-    const x1 = a.x + ((b.x - a.x) * (i + 1)) / n;
-    const y = Math.round((a.y + ((b.y - a.y) * i) / n) / 4) * 4;
-    pts.push(`${x0},${y}`, `${x1},${y}`);
+/** Subida: 11 escalones y después la meseta de la cumbre. */
+const SUBIDA: Escalon[] = Array.from({ length: ESCALONES }, (_, i) => ({
+  x0: INICIO_X + i * ANCHO_ESCALON,
+  x1: INICIO_X + (i + 1) * ANCHO_ESCALON,
+  y: SUELO - (i + 1) * ALTO_ESCALON,
+}));
+const CUMBRE: Escalon = {
+  x0: INICIO_X + ESCALONES * ANCHO_ESCALON,
+  x1: INICIO_X + ESCALONES * ANCHO_ESCALON + ANCHO_CUMBRE,
+  y: SUELO - (ESCALONES + 2) * ALTO_ESCALON,
+};
+/** Bajada por el otro lado, hasta el borde. */
+const BAJADA: Escalon[] = Array.from({ length: 4 }, (_, i) => ({
+  x0: CUMBRE.x1 + i * 18,
+  x1: CUMBRE.x1 + (i + 1) * 18,
+  y: CUMBRE.y + (i + 1) * 12,
+}));
+const CAMINO = [...SUBIDA, CUMBRE];
+
+const POLIGONO = [
+  `0,${SUELO}`,
+  `${INICIO_X},${SUELO}`,
+  ...[...CAMINO, ...BAJADA].flatMap((e) => [`${e.x0},${e.y}`, `${e.x1},${e.y}`]),
+  `400,${BAJADA[BAJADA.length - 1].y}`,
+  `400,${SUELO}`,
+].join(" ");
+
+/** Recorrido horizontal de la vaquita: del primer escalón al centro de la cumbre. */
+const X_INICIO = SUBIDA[0].x0 + 8;
+const X_CUMBRE = (CUMBRE.x0 + CUMBRE.x1) / 2 - 6;
+
+function techoEn(x: number): number {
+  if (x < SUBIDA[0].x0) return SUELO;
+  for (const e of CAMINO) if (x < e.x1) return e.y;
+  return CUMBRE.y;
+}
+
+function posicion(t: number) {
+  const x = X_INICIO + (X_CUMBRE - X_INICIO) * Math.max(0, Math.min(1, t));
+  return { x, y: techoEn(x) };
+}
+
+/** Sendero dorado pegado a cada escalón, hasta donde llegó la vaquita. */
+function sendero(t: number): string {
+  const fin = posicion(t);
+  const pts = [`${X_INICIO},${techoEn(X_INICIO)}`];
+  for (const e of CAMINO) {
+    if (e.x0 > X_INICIO) {
+      if (e.x0 > fin.x) break;
+      pts.push(`${e.x0},${e.y + ALTO_ESCALON}`, `${e.x0},${e.y}`);
+    }
+    if (e.x1 >= fin.x) break;
+    pts.push(`${e.x1},${e.y}`);
   }
-  pts.push(`${b.x},${b.y}`);
+  pts.push(`${fin.x},${fin.y}`);
   return pts.join(" ");
 }
 
-function Bandera({ x, y, alcanzado, grande = false }: { x: number; y: number; alcanzado: boolean; grande?: boolean }) {
+const ANCHO_VACA = 40;
+const ESCALA = ANCHO_VACA / VISTA_VAQUITA.w;
+const CAMPAMENTOS = [0.25, 0.5, 0.75];
+
+/** Anima un número hacia su objetivo, para que la vaquita suba escalón por escalón. */
+function useAnimado(objetivo: number, ms = 1600) {
+  const [valor, setValor] = useState(0);
+  const actual = useRef(0);
+  const [moviendo, setMoviendo] = useState(false);
+
+  useEffect(() => {
+    const origen = actual.current;
+    if (Math.abs(objetivo - origen) < 0.0005) return;
+    const inicio = performance.now();
+    let cuadro = 0;
+    setMoviendo(true);
+    const paso = (ahora: number) => {
+      const k = Math.min(1, (ahora - inicio) / ms);
+      const v = origen + (objetivo - origen) * (1 - Math.pow(1 - k, 3));
+      actual.current = v;
+      setValor(v);
+      if (k < 1) cuadro = requestAnimationFrame(paso);
+      else setMoviendo(false);
+    };
+    cuadro = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(cuadro);
+  }, [objetivo, ms]);
+
+  return { valor, moviendo };
+}
+
+function Bandera({ x, y, alcanzada, grande = false }: { x: number; y: number; alcanzada: boolean; grande?: boolean }) {
   const alto = grande ? 26 : 14;
   const tela = grande ? 16 : 9;
   return (
-    <g className={alcanzado ? "bandera alcanzada" : "bandera"}>
+    <g className={alcanzada ? "bandera alcanzada" : "bandera"}>
       <rect x={x - 1} y={y - alto} width={2} height={alto} fill="#0a1a4a" />
       <polygon
         points={`${x + 1},${y - alto} ${x + 1 + tela},${y - alto + tela / 2.4} ${x + 1},${y - alto + tela / 1.2}`}
-        fill={alcanzado ? (grande ? "#00a540" : "#ffc83d") : "#ffffff"}
+        fill={alcanzada ? (grande ? "#00a540" : "#ffc83d") : "#ffffff"}
         stroke="#0a1a4a"
         strokeWidth={1.5}
-        strokeLinejoin="miter"
       />
     </g>
   );
@@ -52,11 +136,46 @@ function Nube({ x, y, clase }: { x: number; y: number; clase: string }) {
   );
 }
 
+const COLORES_FUEGO = ["#ff4d6d", "#ffc83d", "#1f3bff", "#00a540", "#ff8a3d", "#5ec8ff"];
+
+/** Fuegos artificiales pixel alrededor de la cumbre (cuando se pasa la meta). */
+function Fuegos() {
+  const centros = [
+    { x: CUMBRE.x0 - 34, y: 30, d: 0 },
+    { x: CUMBRE.x1 + 22, y: 18, d: 0.45 },
+    { x: (CUMBRE.x0 + CUMBRE.x1) / 2, y: 6, d: 0.9 },
+    { x: 200, y: 26, d: 1.3 },
+  ];
+  return (
+    <g>
+      {centros.map((c, i) => (
+        <g key={i} className="fuego" style={{ animationDelay: `${c.d}s`, transformOrigin: `${c.x}px ${c.y}px` }}>
+          {Array.from({ length: 8 }, (_, k) => {
+            const a = (k / 8) * Math.PI * 2;
+            return (
+              <rect
+                key={k}
+                x={Math.round(c.x + Math.cos(a) * 9) - 1.5}
+                y={Math.round(c.y + Math.sin(a) * 9) - 1.5}
+                width={3}
+                height={3}
+                fill={COLORES_FUEGO[(i + k) % COLORES_FUEGO.length]}
+              />
+            );
+          })}
+        </g>
+      ))}
+    </g>
+  );
+}
+
 /**
- * Barra de progreso en forma de montaña: la vaquita sube por el sendero
- * según lo recaudado; los campamentos marcan el 25/50/75 % y la bandera de
- * la cumbre es la meta. `previa` dibuja una vaquita fantasma donde quedaría
- * con el aporte que se está escribiendo.
+ * Barra de progreso en forma de montaña: la vaquita sube escalón por escalón
+ * según lo recaudado; los campamentos marcan el 25/50/75 % y la bandera de la
+ * cumbre es la meta. `progreso` puede pasar de 1 (la meta se puede
+ * sobrepasar): ahí la vaquita hace fiesta en la cumbre con fuegos artificiales.
+ * `previa` dibuja una vaquita fantasma donde quedaría con el aporte que se
+ * está escribiendo.
  */
 export function Montana({
   progreso,
@@ -64,7 +183,7 @@ export function Montana({
   modo = "camina",
   compacta = false,
   etiqueta,
-  metros: metrosExactos,
+  metros,
 }: {
   progreso: number;
   previa?: number;
@@ -74,30 +193,36 @@ export function Montana({
   /** Altitud a mostrar; si no se pasa, se calcula del progreso. */
   metros?: number;
 }) {
-  const t = Math.max(0, Math.min(1, progreso));
-  const tp = previa !== undefined ? Math.max(0, Math.min(1, previa)) : undefined;
-  const escala = ANCHO_VACA / VISTA_VAQUITA.w;
-  const posVaca = (tt: number) => {
-    const p = punto(tt);
-    // Pies de la vaquita (fila 15 del sprite) sobre el sendero.
-    return `translate(${p.x - ANCHO_VACA / 2}px, ${p.y - (15 - VISTA_VAQUITA.y) * escala}px)`;
+  const { valor: t, moviendo } = useAnimado(Math.max(0, Math.min(1, progreso)));
+  const exceso = Math.max(0, progreso - 1);
+  const enCumbre = t >= 0.999;
+  const festeja = exceso > 0 && enCumbre;
+  const modoVaca: Modo = festeja ? "fiesta" : moviendo ? "camina" : modo;
+
+  const ubicar = (tt: number) => {
+    const p = posicion(tt);
+    // Pies de la vaquita (fila 15 del sprite) sobre el escalón.
+    return `translate(${p.x - ANCHO_VACA / 2} ${p.y - (15 - VISTA_VAQUITA.y) * ESCALA}) scale(${ESCALA}) translate(${-VISTA_VAQUITA.x} ${-VISTA_VAQUITA.y})`;
   };
-  const metros = metrosExactos ?? Math.round(t * CUMBRE_M);
+
+  const tPrevia = previa !== undefined ? Math.max(0, Math.min(1, previa)) : undefined;
+  const altura = metros ?? Math.round(Math.min(1, progreso) * CUMBRE_M);
 
   return (
     <svg
-      className={`montana ${compacta ? "compacta" : ""}`}
+      className={`montana ${compacta ? "compacta" : ""} ${festeja ? "en-fiesta" : ""}`}
       viewBox={compacta ? "0 8 400 142" : "0 0 400 150"}
       role="img"
-      aria-label={`Progreso ${Math.round(t * 100)}%`}
+      aria-label={`Progreso ${Math.round(progreso * 100)}%`}
       shapeRendering="crispEdges"
     >
       <rect x={0} y={0} width={400} height={150} fill="var(--cielo-claro)" />
       {!compacta && (
         <>
-          <rect x={352} y={12} width={18} height={18} fill="#ffd95e" />
-          <rect x={356} y={8} width={10} height={26} fill="#ffd95e" />
-          <rect x={348} y={16} width={26} height={10} fill="#ffd95e" />
+          <g transform="translate(360 10)">
+            <rect x={4} y={0} width={14} height={22} fill="#ffd95e" />
+            <rect x={0} y={4} width={22} height={14} fill="#ffd95e" />
+          </g>
           <Nube x={40} y={18} clase="nube lenta" />
           <Nube x={200} y={8} clase="nube" />
         </>
@@ -105,81 +230,82 @@ export function Montana({
 
       {/* Cordillera de fondo */}
       <polygon
-        points={`0,134 ${escalera({ x: 0, y: 96 }, { x: 120, y: 60 })} ${escalera({ x: 120, y: 60 }, { x: 210, y: 92 })} 210,134`}
+        points={`0,${SUELO} 0,100 36,100 36,88 72,88 72,76 108,76 108,66 140,66 140,78 176,78 176,92 210,92 210,${SUELO}`}
         fill="#c9d6f7"
       />
-      {/* Montaña principal */}
-      <polygon
-        points={`0,134 ${BASE.x - 30},134 ${escalera({ x: BASE.x - 30, y: 132 }, CUMBRE)} ${escalera(CUMBRE, { x: 400, y: 104 })} 400,134`}
-        fill="#8ea2ea"
-        stroke="#0a1a4a"
-        strokeWidth={2}
-        strokeLinejoin="miter"
-      />
-      {/* Nieve */}
-      <polygon
-        points={`${CUMBRE.x - 26},${CUMBRE.y + 18} ${escalera({ x: CUMBRE.x - 26, y: CUMBRE.y + 10 }, CUMBRE, 6)} ${escalera(CUMBRE, { x: CUMBRE.x + 24, y: CUMBRE.y + 10 }, 6)} ${CUMBRE.x + 24},${CUMBRE.y + 18}`}
-        fill="var(--nieve)"
-      />
-      {/* Pasto */}
-      <rect x={0} y={134} width={400} height={16} fill="var(--pasto)" />
-      <rect x={0} y={134} width={400} height={2} fill="var(--pasto-oscuro)" />
 
-      {/* Sendero recorrido y por recorrer */}
-      <line x1={BASE.x} y1={BASE.y} x2={CUMBRE.x} y2={CUMBRE.y} stroke="#0a1a4a" strokeWidth={1.5} strokeDasharray="2 4" opacity={0.5} />
-      <line
-        x1={BASE.x}
-        y1={BASE.y}
-        x2={punto(t).x}
-        y2={punto(t).y}
-        stroke="var(--oro)"
-        strokeWidth={3}
-        className="sendero"
-      />
+      {/* Montaña: relleno, nieve pegada a los escalones de arriba y contorno encima */}
+      <polygon points={POLIGONO} fill="#8ea2ea" />
+      {[SUBIDA[ESCALONES - 2], SUBIDA[ESCALONES - 1], CUMBRE, BAJADA[0]].map((e, i) => (
+        <rect key={i} x={e.x0} y={e.y} width={e.x1 - e.x0} height={i === 2 ? 8 : 5} fill="var(--nieve)" />
+      ))}
+      <polygon points={POLIGONO} fill="none" stroke="#0a1a4a" strokeWidth={2} />
+
+      {/* Pasto */}
+      <rect x={0} y={SUELO} width={400} height={16} fill="var(--pasto)" />
+      <rect x={0} y={SUELO} width={400} height={2} fill="var(--pasto-oscuro)" />
+
+      {/* Sendero recorrido, escalón por escalón */}
+      {t > 0.001 && <polyline points={sendero(t)} fill="none" stroke="var(--oro)" strokeWidth={3} />}
 
       {CAMPAMENTOS.map((c) => {
-        const p = punto(c);
+        const p = posicion(c);
+        const e = SUBIDA.find((s) => p.x < s.x1) ?? CUMBRE;
         return (
           <g key={c}>
-            <Bandera x={p.x} y={p.y} alcanzado={t >= c} />
+            <Bandera x={e.x1 - 3} y={e.y} alcanzada={t >= c} />
             {!compacta && (
-              <text x={p.x + 4} y={p.y + 12} className="montana-texto chico">
+              <text x={e.x1 + 1} y={e.y + 13} className="montana-texto chico">
                 {Math.round(c * 100)}%
               </text>
             )}
           </g>
         );
       })}
-      <Bandera x={CUMBRE.x} y={CUMBRE.y} alcanzado={t >= 1} grande />
+      <Bandera x={CUMBRE.x1 - 6} y={CUMBRE.y} alcanzada={enCumbre} grande />
 
-      {tp !== undefined && tp > t && (
-        <g className="vaca-fantasma" style={{ transform: posVaca(tp) }}>
-          <g transform={`scale(${escala}) translate(${-VISTA_VAQUITA.x} ${-VISTA_VAQUITA.y})`}>
-            <VaquitaSVG modo="quieta" />
-          </g>
+      {festeja && <Fuegos />}
+
+      {tPrevia !== undefined && tPrevia > t + 0.001 && (
+        <g className="vaca-fantasma" transform={ubicar(tPrevia)}>
+          <VaquitaSVG modo="quieta" />
         </g>
       )}
 
-      <g className="vaca-escaladora" style={{ transform: posVaca(t) }}>
-        <g transform={`scale(${escala}) translate(${-VISTA_VAQUITA.x} ${-VISTA_VAQUITA.y})`}>
-          <VaquitaSVG modo={modo} />
-        </g>
+      <g transform={ubicar(t)}>
+        <VaquitaSVG modo={modoVaca} />
       </g>
 
       {!compacta && (
         <>
           <text x={12} y={24} className="montana-texto grande">
-            {metros.toLocaleString("es-CR")} m
+            {altura.toLocaleString("es-CR")} m
           </text>
           {etiqueta && (
             <text x={12} y={38} className="montana-texto chico">
               {etiqueta}
             </text>
           )}
-          <text x={CUMBRE.x - 30} y={CUMBRE.y - 34} className="montana-texto chico">
+          <text x={CUMBRE.x1 + 4} y={CUMBRE.y + 7} className="montana-texto chico">
             META {CUMBRE_M.toLocaleString("es-CR")} m
           </text>
         </>
+      )}
+      {exceso > 0 && (
+        <g className="cartel-exceso">
+          <rect
+            x={compacta ? 8 : 12}
+            y={compacta ? 14 : 46}
+            width={compacta ? 104 : 120}
+            height={18}
+            fill="var(--oro)"
+            stroke="#0a1a4a"
+            strokeWidth={2}
+          />
+          <text x={compacta ? 14 : 19} y={compacta ? 27 : 59} className="montana-texto medio">
+            ¡+{Math.round(exceso * 100)}% sobre la meta!
+          </text>
+        </g>
       )}
     </svg>
   );
