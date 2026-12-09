@@ -108,13 +108,15 @@ La interfaz tiene identidad propia en pixel art, pensada para que mover plata en
 ![Detalle de una expedición: la vaquita sube la montaña según lo recaudado](docs/expedicion.jpg)
 
 - **La vaquita** es la mascota: un sprite pixel art animado hecho a mano ([`frontend/src/vaquita`](frontend/src/vaquita)). Respira, parpadea, mueve la cola y la campana, y si le hacés clic, muge. Su ánimo depende del estado de la vaca: **camina** mientras está abierta, **salta con corazones** al llegar a la cumbre y **llora** si se canceló o no llegó.
-- **La montaña es la barra de progreso.** La meta es la cumbre de 3 400 m y la vaquita sube por el sendero según lo recaudado. Las banderas de los campamentos (25/50/75 %) se pintan y ondean al alcanzarlas.
+- **La montaña es la barra de progreso.** La meta es la cumbre de 3 400 m y la vaquita sube por el sendero según lo recaudado. Sube escalón por escalón y las banderas de los campamentos (25/50/75 %) se pintan y ondean al alcanzarlas.
+- **La meta se puede sobrepasar.** El contrato no pone tope: si la gente sigue aportando, el porcentaje sigue creciendo (120 %, 150 %…) y la vaquita hace fiesta en la cumbre con gorrito y fuegos artificiales.
 - **Vaquita fantasma:** mientras escribís cuánto aportar, una vaquita transparente te muestra a qué altura llegaría la vaca con tu aporte ("→ 2 900 m con tu aporte").
 - **Montos rápidos** (5 / 10 / 25 USDC) y un botón **"Lo que falta"** que completa la meta de un toque.
 - **El aporte en 2 pasos se ve en pantalla:** primero firmás el `approve` y después el contrato cobra con `transfer_from`.
 - **Cuenta regresiva en vivo** hasta la fecha límite.
 - **Confeti pixel y avisos con la vaquita** (feliz si salió bien, triste si falló) con el enlace a la transacción en Stellar Expert.
-- **Campamento base:** una guía paso a paso para dejar la wallet lista (Friendbot, trustline USDC, faucet de Circle y el token VACA en Freighter).
+- **Campamento base:** una guía paso a paso para dejar la wallet lista (Friendbot, trustline USDC, faucet de Circle y el token VACA en tu wallet).
+- **Cualquier wallet de Stellar:** con [Stellar Wallets Kit](https://stellarwalletskit.dev) se puede conectar Freighter (Varial), xBull, Lobstr, Albedo, Rabet, Hana y otras.
 
 ## Correrlo en tu compu
 
@@ -123,7 +125,7 @@ La interfaz tiene identidad propia en pixel art, pensada para que mover plata en
 - [Rust](https://rustup.rs) con el target `wasm32v1-none` (`rustup target add wasm32v1-none`)
 - [Stellar CLI](https://developers.stellar.org/docs/tools/cli) ≥ 25
 - Node.js ≥ 22
-- La extensión [Freighter](https://www.freighter.app/) en **Testnet**
+- Una wallet de Stellar en **Testnet** ([Freighter](https://www.freighter.app/), [xBull](https://xbull.app/), [Albedo](https://albedo.link/)…)
 
 ### Tests de los contratos
 
@@ -156,7 +158,7 @@ El script compila, sube el wasm del token, despliega La Vaca (que despliega su t
 
 ### Probarlo de punta a punta
 
-1. Abrí el frontend y conectá Freighter (en Testnet).
+1. Abrí el frontend y conectá tu wallet (en Testnet).
 2. Entrá a **Campamento base**: fondeá con Friendbot, activá USDC (trustline) y pedí USDC de prueba en el [faucet de Circle](https://faucet.circle.com/) (red Stellar).
 3. **Creá una vaca** con uno o más beneficiarios (necesitan tener USDC activado; el formulario lo verifica).
 4. **Aportá** desde otra cuenta: primero firmás el `approve` y después el `aportar` (`transfer_from`).
@@ -171,7 +173,7 @@ contracts/
   vaca-token/    Token VACA (recibos): solo su admin, el contrato La Vaca, acuña y quema
 deployments/
   testnet.json   Direcciones desplegadas (las usa el frontend)
-frontend/        Vite + React + TypeScript, @stellar/stellar-sdk y Freighter
+frontend/        Vite + React + TypeScript, @stellar/stellar-sdk y Stellar Wallets Kit
   src/vaquita/   Sprite pixel art, montaña de progreso, paisaje y cuenta regresiva
 docs/            Capturas de pantalla
 scripts/
