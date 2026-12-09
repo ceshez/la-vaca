@@ -1503,3 +1503,11 @@ input.mono {
 .altimetro.sobre-meta .altimetro-pie strong.extra {
   color: var(--pasto-oscuro);
 }
+
+.wallet-nombre {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--apagado);
+  margin-right: 6px;
+}

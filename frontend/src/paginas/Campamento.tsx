@@ -53,12 +53,17 @@ export default function Campamento() {
       <Seccion>
         <div className="cuadricula dos">
           <div className="cuadricula" style={{ gap: 16 }}>
-            <Etapa n={1} hecho={conectada} titulo="Conectá Freighter en Testnet">
-              Instalá <a href="https://www.freighter.app/">Freighter</a>, creá una cuenta y en
-              ajustes elegí la red <strong>Testnet</strong>.
+            <Etapa n={1} hecho={conectada} titulo="Conectá tu wallet en Testnet">
+              Sirve cualquier wallet de Stellar: <a href="https://www.freighter.app/">Freighter</a>,{" "}
+              <a href="https://xbull.app/">xBull</a>, <a href="https://lobstr.co/">Lobstr</a>,{" "}
+              <a href="https://albedo.link/">Albedo</a>, Rabet, Hana… Si tu wallet tiene selector de
+              red, elegí <strong>Testnet</strong>.
               <Accion>
                 {conectada ? (
-                  <span className="mono">{w.direccion}</span>
+                  <span className="mono">
+                    {w.nombre ? `${w.nombre} · ` : ""}
+                    {w.direccion}
+                  </span>
                 ) : (
                   <button className="boton" onClick={w.conectar}>
                     Conectar wallet
@@ -67,7 +72,7 @@ export default function Campamento() {
               </Accion>
               {w.redIncorrecta && (
                 <div className="aviso error" style={{ marginTop: 12 }}>
-                  Freighter no está en Testnet.
+                  Tu wallet no está en Testnet.
                 </div>
               )}
             </Etapa>
@@ -130,12 +135,17 @@ export default function Campamento() {
               </Accion>
             </Etapa>
 
-            <Etapa n={5} hecho={false} titulo="(Opcional) Mostrá tus recibos VACA en Freighter">
-              Agrega el token VACA a Freighter para ver tus recibos de aporte.
+            <Etapa n={5} hecho={false} titulo="(Opcional) Mostrá tus recibos VACA en tu wallet">
+              Agregá el token VACA para ver tus recibos de aporte. En Freighter es un clic; en otras
+              wallets, agregalo como token personalizado con este contrato:{" "}
+              <span className="mono" style={{ wordBreak: "break-all" }}>{CONTRATOS.recibo}</span>
               <Accion>
+                <button className="boton secundario" onClick={() => navigator.clipboard.writeText(CONTRATOS.recibo)}>
+                  Copiar contrato VACA
+                </button>
                 <button
                   className="boton secundario"
-                  disabled={!conectada || ocupado === "tk"}
+                  disabled={!conectada || ocupado === "tk" || !/freighter|varial/i.test(w.nombre ?? "")}
                   onClick={() =>
                     hacer(
                       "tk",

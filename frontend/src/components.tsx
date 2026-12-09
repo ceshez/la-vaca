@@ -63,6 +63,7 @@ export function Encabezado() {
         </nav>
         {w.direccion ? (
           <button className="boton secundario chico" onClick={w.desconectar} title="Desconectar">
+            {w.nombre && <span className="wallet-nombre">{w.nombre}</span>}
             <span className="mono">{corta(w.direccion)}</span>
             <span className="apagado">· {usdc(w.usdc)} USDC</span>
           </button>
@@ -96,16 +97,8 @@ export function Pie() {
 
 export function AvisosWallet() {
   const w = useWallet();
-  if (!w.instalada) {
-    return (
-      <div className="aviso naranja">
-        Necesitás la extensión <a href="https://www.freighter.app/">Freighter</a> para firmar.
-        Podés ver todo sin ella.
-      </div>
-    );
-  }
   if (w.direccion && w.redIncorrecta) {
-    return <div className="aviso error">Tu Freighter no está en Testnet. Cambiá la red en la extensión.</div>;
+    return <div className="aviso error">Tu wallet{w.nombre ? ` (${w.nombre})` : ""} no está en Testnet. Cambiá la red en la wallet.</div>;
   }
   if (w.direccion && w.cuenta && (!w.cuenta.existe || !w.cuenta.tieneTrustline)) {
     return (
