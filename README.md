@@ -9,7 +9,7 @@ Crowdfunding *todo o nada* en Stellar: el dinero queda en un contrato y solo pue
 
 ![Stellar Testnet](https://img.shields.io/badge/Stellar-Testnet-1f3bff?style=flat-square&logo=stellar)
 ![Soroban](https://img.shields.io/badge/Soroban-Rust-0a1a4a?style=flat-square&logo=rust)
-![Tests](https://img.shields.io/badge/tests-21%20pasando-00a540?style=flat-square)
+[![Tests](https://github.com/ceshez/la-vaca/actions/workflows/tests.yml/badge.svg)](https://github.com/ceshez/la-vaca/actions/workflows/tests.yml)
 ![USDC](https://img.shields.io/badge/USDC-Circle-2775ca?style=flat-square)
 ![Pura Vida Bootcamp](https://img.shields.io/badge/Pura%20Vida%20Bootcamp-Campamento%2004-ffc83d?style=flat-square)
 
